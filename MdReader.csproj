@@ -10,6 +10,9 @@
     <RootNamespace>MdReader</RootNamespace>
     <EnableDefaultApplicationDefinition>false</EnableDefaultApplicationDefinition>
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
+    <Version>1.0.0</Version>
+    <Product>MD Reader Lite</Product>
+    <Description>Lightweight native GitHub-Flavored Markdown viewer for Windows</Description>
   </PropertyGroup>
 
   <ItemGroup>
