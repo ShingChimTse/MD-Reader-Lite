@@ -51,6 +51,67 @@
             </Setter>
         </Style>
 
+        <Style x:Key="ModeSegmentButtonStyle" TargetType="Button">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="#57606A" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="9,3" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="Normal" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd"
+                                Background="{TemplateBinding Background}"
+                                CornerRadius="4"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#F3F4F6" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="FormatToolButtonStyle" TargetType="Button">
+            <Setter Property="Background" Value="#FFFFFF" />
+            <Setter Property="Foreground" Value="#24292F" />
+            <Setter Property="BorderBrush" Value="#D0D7DE" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Padding" Value="7,2" />
+            <Setter Property="Margin" Value="0,0,4,0" />
+            <Setter Property="FontSize" Value="11.5" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="4"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#EAEEF2" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#D0D7DE" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
         <Style x:Key="OutlineItemButtonStyle" TargetType="Button">
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="Foreground" Value="#1F2328" />
@@ -87,11 +148,22 @@
                 Padding="12,7">
             <DockPanel LastChildFill="True">
                 <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button x:Name="NewButton"
+                            Content="New"
+                            ToolTip="New Markdown document (Ctrl+N)"
+                            Style="{StaticResource ToolbarButtonStyle}"
+                            Click="NewButton_Click" />
                     <Button x:Name="OpenButton"
                             Content="Open"
                             ToolTip="Open Markdown file (Ctrl+O)"
                             Style="{StaticResource ToolbarButtonStyle}"
                             Click="OpenButton_Click" />
+                    <Button x:Name="SaveButton"
+                            Content="Save"
+                            ToolTip="Save file (Ctrl+S)"
+                            Style="{StaticResource ToolbarButtonStyle}"
+                            IsEnabled="False"
+                            Click="SaveButton_Click" />
                     <Button x:Name="BackButton"
                             Content="Back"
                             ToolTip="Previous document (Alt+Left)"
@@ -112,6 +184,32 @@
                 </StackPanel>
 
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <!-- Segmented Mode Switcher: Read | Split | Edit -->
+                    <Border Background="#FFFFFF"
+                            BorderBrush="#D0D7DE"
+                            BorderThickness="1"
+                            CornerRadius="5"
+                            Padding="2"
+                            Margin="0,0,6,0">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button x:Name="ReadButton"
+                                    Content="Read"
+                                    ToolTip="Read mode (Ctrl+E)"
+                                    Style="{StaticResource ModeSegmentButtonStyle}"
+                                    Click="ReadButton_Click" />
+                            <Button x:Name="SplitButton"
+                                    Content="Split"
+                                    ToolTip="Side-by-side Split edit &amp; preview (Ctrl+E)"
+                                    Style="{StaticResource ModeSegmentButtonStyle}"
+                                    Click="SplitButton_Click" />
+                            <Button x:Name="EditButton"
+                                    Content="Edit"
+                                    ToolTip="Full-width Markdown editor"
+                                    Style="{StaticResource ModeSegmentButtonStyle}"
+                                    Click="EditButton_Click" />
+                        </StackPanel>
+                    </Border>
+
                     <Button x:Name="OutlineButton"
                             Content="Outline"
                             ToolTip="Toggle heading outline (Ctrl+Shift+O)"
@@ -176,13 +274,21 @@
                 BorderThickness="0,1,0,0"
                 Padding="12,5">
             <DockPanel LastChildFill="True">
-                <TextBlock x:Name="StatsLabel"
-                           DockPanel.Dock="Right"
-                           Text="0 words · 0 lines"
-                           FontSize="11.5"
-                           Foreground="#57606A"
-                           VerticalAlignment="Center"
-                           Margin="12,0,0,0" />
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock x:Name="CursorLabel"
+                               Text="Ln 1, Col 1"
+                               FontSize="11.5"
+                               Foreground="#57606A"
+                               VerticalAlignment="Center"
+                               Margin="12,0,12,0"
+                               Visibility="Collapsed" />
+                    <TextBlock x:Name="StatsLabel"
+                               Text="0 words · 0 lines"
+                               FontSize="11.5"
+                               Foreground="#57606A"
+                               VerticalAlignment="Center"
+                               Margin="12,0,0,0" />
+                </StackPanel>
                 <TextBlock x:Name="FilePathLabel"
                            Text="Welcome — Drag &amp; drop a .md file or click Open"
                            FontSize="11.5"
@@ -192,11 +298,13 @@
             </DockPanel>
         </Border>
 
-        <!-- Main Body: Collapsible Outline Sidebar + FlowDocumentScrollViewer -->
+        <!-- Main Body: Outline Sidebar + Editor Pane + GridSplitter + FlowDocumentScrollViewer -->
         <Grid>
             <Grid.ColumnDefinitions>
                 <ColumnDefinition x:Name="OutlineColumn" Width="0" />
-                <ColumnDefinition Width="*" />
+                <ColumnDefinition x:Name="EditorColumn" Width="0" />
+                <ColumnDefinition x:Name="SplitterColumn" Width="0" />
+                <ColumnDefinition x:Name="ViewerColumn" Width="*" />
             </Grid.ColumnDefinitions>
 
             <Border x:Name="OutlineSidebar"
@@ -218,8 +326,98 @@
                 </DockPanel>
             </Border>
 
+            <!-- Editor Pane -->
+            <DockPanel x:Name="EditorPane"
+                       Grid.Column="1"
+                       Background="#FFFFFF"
+                       Visibility="Collapsed"
+                       LastChildFill="True">
+                <!-- Editor Formatting & Inline Find Sub-bar -->
+                <Border DockPanel.Dock="Top"
+                        Background="#FAFBFD"
+                        BorderBrush="#D0D7DE"
+                        BorderThickness="0,0,0,1"
+                        Padding="8,4">
+                    <DockPanel LastChildFill="True">
+                        <StackPanel x:Name="EditorFindPanel"
+                                    DockPanel.Dock="Right"
+                                    Orientation="Horizontal"
+                                    VerticalAlignment="Center"
+                                    Visibility="Collapsed"
+                                    Margin="6,0,0,0">
+                            <TextBox x:Name="EditorFindBox"
+                                     Width="145"
+                                     FontSize="12"
+                                     Padding="5,2"
+                                     BorderBrush="#D0D7DE"
+                                     BorderThickness="1"
+                                     VerticalContentAlignment="Center"
+                                     PreviewKeyDown="EditorFindBox_PreviewKeyDown" />
+                            <Button Content="◀"
+                                    Margin="4,0,0,0"
+                                    ToolTip="Previous match (Shift+Enter)"
+                                    Style="{StaticResource FormatToolButtonStyle}"
+                                    Click="EditorFindPrev_Click" />
+                            <Button Content="▶"
+                                    ToolTip="Next match (Enter)"
+                                    Style="{StaticResource FormatToolButtonStyle}"
+                                    Click="EditorFindNext_Click" />
+                            <Button Content="✕"
+                                    Margin="0"
+                                    ToolTip="Close find (Esc)"
+                                    Style="{StaticResource FormatToolButtonStyle}"
+                                    Click="EditorFindClose_Click" />
+                        </StackPanel>
+
+                        <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button Content="B" FontWeight="Bold" ToolTip="Bold (Ctrl+B)" Style="{StaticResource FormatToolButtonStyle}" Click="FormatBold_Click" />
+                            <Button Content="I" FontStyle="Italic" ToolTip="Italic (Ctrl+I)" Style="{StaticResource FormatToolButtonStyle}" Click="FormatItalic_Click" />
+                            <Button Content="S" ToolTip="Strikethrough" Style="{StaticResource FormatToolButtonStyle}" Click="FormatStrike_Click" />
+                            <Button Content="Code" FontFamily="Cascadia Mono, Consolas, Courier New" ToolTip="Inline code" Style="{StaticResource FormatToolButtonStyle}" Click="FormatCode_Click" />
+                            <Button Content="Block" ToolTip="Fenced code block" Style="{StaticResource FormatToolButtonStyle}" Click="FormatCodeBlock_Click" />
+                            <Button Content="H" FontWeight="SemiBold" ToolTip="Heading (## )" Style="{StaticResource FormatToolButtonStyle}" Click="FormatHeading_Click" />
+                            <Button Content="• List" ToolTip="Bullet list (- )" Style="{StaticResource FormatToolButtonStyle}" Click="FormatBullet_Click" />
+                            <Button Content="☑ Task" ToolTip="Task list (- [ ] )" Style="{StaticResource FormatToolButtonStyle}" Click="FormatTask_Click" />
+                            <Button Content="Quote" ToolTip="Blockquote (> )" Style="{StaticResource FormatToolButtonStyle}" Click="FormatQuote_Click" />
+                            <Button Content="Link" ToolTip="Insert link (Ctrl+K)" Style="{StaticResource FormatToolButtonStyle}" Click="FormatLink_Click" />
+                            <Button Content="Save As" ToolTip="Save As (Ctrl+Shift+S)" Style="{StaticResource FormatToolButtonStyle}" Click="SaveAsButton_Click" />
+                        </WrapPanel>
+                    </DockPanel>
+                </Border>
+
+                <TextBox x:Name="EditorTextBox"
+                         AcceptsReturn="True"
+                         AcceptsTab="False"
+                         TextWrapping="Wrap"
+                         VerticalScrollBarVisibility="Auto"
+                         HorizontalScrollBarVisibility="Disabled"
+                         BorderThickness="0"
+                         Padding="24,18,24,28"
+                         FontFamily="Cascadia Mono, Consolas, Courier New"
+                         FontSize="13.5"
+                         Background="#FFFFFF"
+                         Foreground="#1F2328"
+                         IsUndoEnabled="True"
+                         TextChanged="EditorTextBox_TextChanged"
+                         SelectionChanged="EditorTextBox_SelectionChanged"
+                         PreviewKeyDown="EditorTextBox_PreviewKeyDown" />
+            </DockPanel>
+
+            <!-- Resizable Split Divider -->
+            <GridSplitter x:Name="EditorSplitter"
+                          Grid.Column="2"
+                          Width="5"
+                          HorizontalAlignment="Center"
+                          VerticalAlignment="Stretch"
+                          Background="#EAEEF2"
+                          BorderBrush="#D0D7DE"
+                          BorderThickness="1,0,1,0"
+                          ResizeBehavior="PreviousAndNext"
+                          Visibility="Collapsed" />
+
+            <!-- Formatted Reader / Preview -->
             <FlowDocumentScrollViewer x:Name="Viewer"
-                                      Grid.Column="1"
+                                      Grid.Column="3"
                                       IsToolBarVisible="False"
                                       VerticalScrollBarVisibility="Auto"
                                       HorizontalScrollBarVisibility="Auto"

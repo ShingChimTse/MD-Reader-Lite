@@ -101,6 +101,11 @@ public partial class App : Application
                 return 1;
             }
 
+            if (!VerifyEditMode(fullPath))
+            {
+                return 1;
+            }
+
             Console.WriteLine($"VERIFY_OK: {Path.GetFileName(fullPath)}");
             Console.WriteLine($"  AST Blocks: {ast.Blocks.Count}");
             Console.WriteLine($"  Headings: {rendered.Stats.HeadingCount} (Anchors: {rendered.AnchorMap.Count}, Outline: {rendered.OutlineItems.Count})");
@@ -109,12 +114,92 @@ public partial class App : Application
             Console.WriteLine($"  GitHub Alerts: {rendered.Stats.AlertBlockCount}");
             Console.WriteLine($"  Code Blocks: {rendered.Stats.CodeBlockCount} (Highlighted Runs: {rendered.Stats.HighlightedRunCount}, Distinct Colors: {distinctCodeBrushes.Count}, Indentation Preserved: {foundIndentedCodeLine})");
             Console.WriteLine($"  App Icon Frames: {iconDecoder.Frames.Count}");
+            Console.WriteLine("  Edit Mode Verified: True");
             return 0;
         }
         catch (Exception ex)
         {
             Console.Error.WriteLine($"VERIFY_ERROR: {ex}");
             return 1;
+        }
+    }
+
+    private static bool VerifyEditMode(string samplePath)
+    {
+        var tempFile = Path.Combine(Path.GetTempPath(), $"mdreader_verify_{Guid.NewGuid():N}.md");
+        MainWindow? win = null;
+
+        try
+        {
+            win = new MainWindow(samplePath);
+            if (win.CurrentViewMode != ViewMode.Read || win.IsDirty)
+            {
+                Console.Error.WriteLine("VERIFY_ERROR: Initial MainWindow state invalid.");
+                return false;
+            }
+
+            int initialOutlineCount = win.OutlineCount;
+            win.SetViewMode(ViewMode.Split);
+            if (win.CurrentViewMode != ViewMode.Split)
+            {
+                Console.Error.WriteLine("VERIFY_ERROR: Failed to switch to Split mode.");
+                return false;
+            }
+
+            const string addition = "\n\n## Edit Mode Verification Heading\n\n- [x] Verified live split edit\n";
+            win.SetEditorTextForVerify(win.EditorText + addition);
+            win.FlushPreviewForVerify();
+
+            if (!win.IsDirty || win.OutlineCount != initialOutlineCount + 1)
+            {
+                Console.Error.WriteLine("VERIFY_ERROR: Split edit did not mark dirty or update outline.");
+                return false;
+            }
+
+            int idx = win.EditorText.LastIndexOf("Verified", StringComparison.Ordinal);
+            if (idx < 0)
+            {
+                Console.Error.WriteLine("VERIFY_ERROR: Verification marker not found in editor buffer.");
+                return false;
+            }
+
+            win.ApplyBoldForVerify(idx, "Verified".Length);
+            if (!win.EditorText.Contains("**Verified**", StringComparison.Ordinal))
+            {
+                Console.Error.WriteLine("VERIFY_ERROR: Bold formatting helper did not wrap selection.");
+                return false;
+            }
+
+            if (!win.SaveToPathForVerify(tempFile) || win.IsDirty || !File.Exists(tempFile))
+            {
+                Console.Error.WriteLine("VERIFY_ERROR: SaveToPathForVerify failed.");
+                return false;
+            }
+
+            var savedContent = File.ReadAllText(tempFile);
+            if (!savedContent.Contains("**Verified**", StringComparison.Ordinal))
+            {
+                Console.Error.WriteLine("VERIFY_ERROR: Saved file content mismatch.");
+                return false;
+            }
+
+            win.SetViewMode(ViewMode.Edit);
+            win.SetViewMode(ViewMode.Read);
+            win.DiscardChangesForVerify();
+            return true;
+        }
+        finally
+        {
+            if (win != null)
+            {
+                win.CleanupForVerify();
+                win.Close();
+            }
+
+            if (File.Exists(tempFile))
+            {
+                File.Delete(tempFile);
+            }
         }
     }
 }
